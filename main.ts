@@ -5,9 +5,11 @@
 // Design (my own Kociemba two-phase implementation, see cube.mjs / tables.mjs
 // / search.mjs): for each cube, several restarts solve it from different
 // whole-cube rotations with different seeded move orders, keeping the shortest
-// solution; a shortener pass then removes any redundant move. Everything is
-// budgeted by NODE COUNTS, never by the clock, and every seed is fixed, so
-// two runs on the same set write byte-identical outputs.
+// solution; a shortener pass then removes any redundant move, and a window
+// re-solve pass replaces any contiguous window by a shorter sequence with
+// the same net effect. Everything is budgeted by NODE COUNTS, never by the
+// clock, and every seed is fixed, so two runs on the same set write
+// byte-identical outputs.
 
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,7 +17,7 @@ import {
   Cube, rotateFacelets, faceMapOf, mapMovesBack, allRotations,
 } from './cube.mjs';
 import { buildTables } from './tables.mjs';
-import { solveCube, shorten, shuffledOrder, moveNames } from './search.mjs';
+import { solveCube, shorten, windowResolve, shuffledOrder, moveNames } from './search.mjs';
 
 const I = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
@@ -65,6 +67,10 @@ for (const id of readdirSync(I).sort()) {
     if (res.moves !== null) consider(res.moves);
   }
   if (best === null) throw new Error(`${id}: no solution found`);
+
+  // Window re-solve: shorten the final solution by replacing windows with
+  // shorter sequences of the same net effect (fixed node caps, verified).
+  best = windowResolve(T, cube, best);
 
   mkdirSync(join(O, id), { recursive: true });
   writeFileSync(join(O, id, 'solution.txt'), moveNames(best) + '\n');

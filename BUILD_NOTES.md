@@ -53,6 +53,29 @@ from scratch (own cubie model, own coordinate definitions, own search).
 - **Determinism: verified** — two runs write byte-identical output trees
   (`diff -r` empty), and a third run matched both.
 
+## v2 — window re-solve pass (2 Dec 2026)
+
+- **search.mjs** gained `windowResolve(T, cube, moves)`: for every contiguous
+  window of length 8 down to 3, solve the window's effect state with the
+  entry's own two-phase solver (50,000-node cap per window) and replace the
+  window by the inverse of that solution when it is shorter. A replacement
+  is accepted only after a facelet check proves it has exactly the window's
+  effect, and the final sequence is verified to still solve the cube (else
+  the input sequence is returned unchanged). Fixed caps, fixed order — no
+  clock, no randomness, fully deterministic.
+- **main.ts** applies `windowResolve` once to the final best solution, after
+  the 24 restarts + fallback and the shortener.
+- **Practice-set result (kit scorer, same practice round): score 689,073**
+  (passed = 1, all 10 answered), up from 684,838 (+4,235). Only i003
+  improves, 20 → 19 moves (`D F2 R' B D2 L U' R2 U' B2 R B' U2 R2 F2 L2 B' F' D`
+  — the exact sequence the 30 Nov experiment verified with the scorer).
+  Mean solution length 19.1 → 19.0. Still far above the 564,967 baseline.
+- **Wall time: 28.8 s / 29.0 s** for the full 10-cube run (two runs), inside
+  the 60 s wall (v1 was ~29–33 s; the pass adds ~0–3 s net).
+- **Repo size: ~36 KB of files** (cap 1,048,576 bytes).
+- **Determinism: verified** — two runs write byte-identical output trees
+  (`diff -r` empty) and both score 689,073.
+
 ## What was tried and what the numbers said
 
 - Baseline first-solution search (kit's own solver): 564,967, mean 21.8.
